@@ -281,6 +281,9 @@ padding: 14px 0; text-shadow: 3px 3px 0 #400; animation: warn 2s forwards;
 @media (max-width: 300px) { #status { column-gap: 6px; padding: 4px 6px; } }
 /* 文字が 大きい 設定で 縦に 入りきらない ときは 画面を 縦に スクロール（図は 100px より 小さく しない） */
 #game { overflow-y: auto; overflow-x: hidden; }
+/* 重ねる 画面（章えらび など）が 出て いる 間は 後ろの ゲーム画面を 動かさない（12-01 先生の スマホ：章えらびの 下から 式と ボタンが のぞいた） */
+#game.ov { overflow-y: hidden; }
+.overlay { overscroll-behavior: contain; }
 #planeWrap { min-height: 100px; }
 #message { flex-shrink: 1; min-height: 48px; }   /* 縦が 足りない ときは まず メッセージを 小さく（中で スクロール）して ボタンを 画面に のこす */
 /* 正解の 大きい まる（ほめる ことばつき）：2026-10-30 「正解かどうかが わかりにくい」→ 正解は 大きく ほめる */
@@ -2080,6 +2083,16 @@ renderStatus(); renderEnemy(); renderControls();
   }));
   window.addEventListener('resize', apply);
   apply();
+})();
+</script>
+<script>
+// 重ねる 画面が 出たら 後ろの ゲーム画面を いちばん 上に もどして 止める（12-01）
+(() => {
+  const g = document.getElementById('game'); if (!g) return;
+  const lock = () => { const on = [...document.querySelectorAll('.overlay')].some(o => !o.classList.contains('hidden')); if (on && g.scrollTop) g.scrollTop = 0; if (g.classList.contains('ov') !== on) g.classList.toggle('ov', on); };
+  new MutationObserver(lock).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  g.addEventListener('scroll', lock);
+  lock();
 })();
 </script>
 </body>
