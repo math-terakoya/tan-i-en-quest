@@ -2095,5 +2095,48 @@ renderStatus(); renderEnemy(); renderControls();
   lock();
 })();
 </script>
+<!-- decide-go 2026-12-09 -->
+<style>
+/* 選択肢を 選んだ あと：「けってい」を 光らせて、次に おす 所を 知らせる */
+#decideBtn.go:not(.pulse), #revDecideBtn.go:not(.pulse) { animation: decideGo 1.1s ease-in-out infinite; }
+@keyframes decideGo { 50% { border-color: #ffff00; color: #ffff00; box-shadow: 0 0 0 2px #ffff00, 0 0 14px #ffff00; } }
+</style>
+<script>
+/* 選んだ あと「けってい」へ：光らせる。画面の 下に かくれて いる ときだけ、見える 所まで 自動で 下へ。新しい 問題・連れ問の ② は 上に もどす */
+(() => {
+  const g = document.getElementById('game'), ds = ['decideBtn', 'revDecideBtn'].map(i => document.getElementById(i)).filter(Boolean), nx = document.getElementById('nextBtn');
+  if (!g || !ds.length) return;
+  const tut = () => typeof state !== 'undefined' && !!state.tut;
+  const seen = d => d.offsetParent !== null;
+  const cur = () => ds.find(seen);                                         // いま 出て いる「けってい」
+  const can = () => { const d = cur(); return !!d && !d.disabled && !tut(); };   // けっていを おせる
+  let picked = false, was = false, byPick = false, wasFresh = false;
+  const sync = () => {
+    const d = cur(), f = !!d && d.disabled;
+    if (f && !wasFresh && !byPick) g.scrollTop = 0;                        // 入力が 空に もどった（新しい 問題・連れ問の ②）→ 上から 見せる。選び直しで 空に なった ときは 動かさない
+    wasFresh = f;
+    if (!can()) picked = false;
+    ds.forEach(b => b.classList.toggle('go', b === d && picked && can()));
+  };
+  ds.forEach(d => new MutationObserver(sync).observe(d, { attributes: true, attributeFilter: ['disabled', 'class'] }));
+  document.addEventListener('click', e => {
+    was = can();
+    if (g.contains(e.target) && !ds.includes(e.target) && e.target !== nx) { byPick = true; setTimeout(() => { byPick = false; }, 0); }
+  }, true);
+  document.addEventListener('click', e => {
+    const t = e.target;
+    if (!g.contains(t) || t.closest('.overlay')) return;
+    if (ds.includes(t) || t === nx) { picked = false; sync(); return; }    // けってい・つぎへ を おしたら 光を 消す
+    if (!can()) { sync(); return; }
+    if (!was || t.closest('.opt') || t.tagName === 'CANVAS') {             // いま 選んだ
+      picked = true; sync();
+      const over = cur().getBoundingClientRect().bottom - g.getBoundingClientRect().bottom;
+      if (over > 1) g.scrollBy({ top: over + 8, behavior: 'smooth' });
+    }
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Enter') sync(); });
+})();
+</script>
+<!-- /decide-go -->
 </body>
 </html>
